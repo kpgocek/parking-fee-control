@@ -110,7 +110,19 @@
         { "name": "Parking_3x1_AK", "modId": 127366 },
         { "name": "Parking_3x1_gravel_AK", "modId": 127366 },
         { "name": "Parking_3x4_concrete_AK", "modId": 127366 },
-        { "name": "Parking_3x4_gravel_AK", "modId": 127366 }
+        { "name": "Parking_3x4_gravel_AK", "modId": 127366 },
+        { "name": "LongParkingLot", "modId": 150364 },
+        { "name": "MicroParking Lot  1x1", "modId": 150364 },
+        { "name": "MicroParking Lot  1x2", "modId": 150364 },
+        { "name": "MicroParking Lot  1x3", "modId": 150364 },
+        { "name": "Mini Parking Lot", "modId": 150364 },
+        { "name": "Octogon Parking", "modId": 150364 },
+        { "name": "ParkwithUndergroundParking12x12", "modId": 150364 },
+        { "name": "Private Street", "modId": 150364 },
+        { "name": "W72x1Undergroundparking", "modId": 150364 },
+        { "name": "W74x5UndergroundParking", "modId": 150364 },
+        { "name": "W7DoubleLongParkingLot", "modId": 150364 },
+        { "name": "W7SolarParking", "modId": 150364 }
         
       ]
     },
@@ -143,7 +155,8 @@
         { "name": "Dome Motorbike Parking 03", "modId": 81336 },
         { "name": "Dome Motorbike Parking 04", "modId": 81336 },
         { "name": "Narrow motorbike parking lot 2_AK", "modId": 131117 },
-        { "name": "Narrow motorbike parking 1_AK", "modId": 131117 }
+        { "name": "Narrow motorbike parking 1_AK", "modId": 131117 },
+        { "name": "W7MotorbikeLot", "modId": 150364 }
       ]
     },
     {

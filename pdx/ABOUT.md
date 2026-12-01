@@ -39,6 +39,7 @@ Parking Fee Control is currently in BETA. Bugs may occur; fee application perfor
 * **[G87] Filler Parkings** by elGendo87
 * **Small parking lot pack** by confusedlildevil
 * **Big BicycleParking** by 2nPlace
+* **More Parkings (NEW)** by Washi776
 
 ## Bugs and suggestions
 
