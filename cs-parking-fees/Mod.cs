@@ -13,19 +13,23 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System;
+using System.IO;
 using System.Reflection;
 using Colossal.IO.AssetDatabase;
 using Colossal.Logging;
 using Game;
 using Game.Modding;
 using Game.SceneFlow;
+using ParkingFeeControl.Application;
 using ParkingFeeControl.Diagnostics;
-using ParkingFeeControl.GameIntegration;
-using ParkingFeeControl.GUI;
 using ParkingFeeControl.Localization;
 using ParkingFeeControl.Persistence;
+using Version = Game.Version;
 
 namespace ParkingFeeControl;
+
+// ReSharper disable once ClassNeverInstantiated.Global
 
 /// <summary>
 /// Main mod class for Parking Fee Control mod.
@@ -73,7 +77,7 @@ public class Mod : IMod
         {
             ModLogger.Info($"Game version: {Version.current.fullVersion}");
         }
-        catch (System.Exception ex)
+        catch (Exception ex)
         {
             ModLogger.Debug($"Could not read game version during load: {ex}");
         }
@@ -85,7 +89,7 @@ public class Mod : IMod
                 ModLogger.Info($"Game language: {localeId}");
             }
         }
-        catch (System.Exception ex)
+        catch (Exception ex)
         {
             ModLogger.Debug($"Could not read active locale during load: {ex}");
         }
@@ -100,7 +104,7 @@ public class Mod : IMod
         // Get mod path from GameManager
         if (GameManager.instance.modManager.TryGetExecutableAsset(this, out var asset))
         {
-            ModPath = System.IO.Path.GetDirectoryName(asset.path) ?? string.Empty;
+            ModPath = Path.GetDirectoryName(asset.path) ?? string.Empty;
             ModLogger.Info($"Mod path: {ModPath}");
         }
         else
@@ -132,10 +136,10 @@ public class Mod : IMod
             }
 
             // Register parking policy modifier system
-            updateSystem.UpdateAt<ParkingPolicyModifierSystem>(SystemUpdatePhase.PreSimulation);
+            updateSystem.UpdateAt<GameIntegration.ParkingPolicyModifierSystem>(SystemUpdatePhase.PreSimulation);
 
             // Register UI system
-            updateSystem.UpdateAt<ParkingFeeUISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<GUI.ParkingFeeUISystem>(SystemUpdatePhase.UIUpdate);
 
             ModLogger.Info("✓ Systems registered successfully!");
             ModLogger.Info("✓ Parking Fee Control mod loaded successfully!");
@@ -145,7 +149,7 @@ public class Mod : IMod
             }
             ModLogger.Info("============================================");
         }
-        catch (System.Exception ex)
+        catch (Exception ex)
         {
             ModLogger.Error($"✗ Failed to load Parking Fee Control mod: {ex}");
         }

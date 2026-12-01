@@ -9,9 +9,6 @@ end_of_line = crlf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.md]
-trim_trailing_whitespace = false
-
 [*.{json,yml,yaml,xml,csproj,props,targets}]
 indent_size = 2
 
@@ -28,13 +25,6 @@ dotnet_style_predefined_type_for_member_access = true:suggestion
 csharp_style_var_for_built_in_types = true:warning
 csharp_style_var_when_type_is_apparent = true:warning
 csharp_style_var_elsewhere = true:warning
-dotnet_diagnostic.IDE0007.severity = warning
-
-# Prefer new() when the surrounding code already supplies the target type.
-# Example: private readonly List<Item> _items = new();
-# var items = new(); is invalid: neither side supplies a type.
-csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
-dotnet_diagnostic.IDE0090.severity = suggestion
 
 # Qualification, accessibility, and modifiers.
 dotnet_style_qualification_for_field = false:suggestion
@@ -43,9 +33,6 @@ dotnet_style_qualification_for_method = false:suggestion
 dotnet_style_qualification_for_event = false:suggestion
 dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggestion
 dotnet_style_readonly_field = true:suggestion
-csharp_preferred_modifier_order = public,private,protected,internal,file,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,required,volatile,async
-csharp_style_prefer_readonly_struct = true:suggestion
-csharp_style_prefer_readonly_struct_member = true:suggestion
 
 # Structure and expression-bodied members.
 csharp_style_namespace_declarations = file_scoped:suggestion
@@ -59,6 +46,12 @@ csharp_style_expression_bodied_properties = when_on_single_line:suggestion
 csharp_style_expression_bodied_indexers = when_on_single_line:suggestion
 csharp_style_expression_bodied_accessors = when_on_single_line:suggestion
 csharp_style_expression_bodied_lambdas = when_on_single_line:suggestion
+
+# Rider/ReSharper has its own expression-body inspections; keep them as suggestions too.
+resharper_arrange_method_or_operator_body_highlighting = suggestion
+resharper_arrange_accessor_owner_body_highlighting = suggestion
+resharper_arrange_constructor_or_destructor_body_highlighting = suggestion
+resharper_arrange_local_function_body_highlighting = suggestion
 
 # Readable expressions and null handling.
 dotnet_style_parentheses_in_arithmetic_binary_operators = always_for_clarity:suggestion
@@ -89,12 +82,8 @@ csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
 csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
 csharp_style_prefer_pattern_matching = true:suggestion
 csharp_style_prefer_not_pattern = true:suggestion
-csharp_style_prefer_extended_property_pattern = true:suggestion
 csharp_style_prefer_switch_expression = true:suggestion
-csharp_style_prefer_local_over_anonymous_function = true:suggestion
 csharp_prefer_static_local_function = true:suggestion
-csharp_prefer_static_anonymous_function = true:suggestion
-csharp_style_prefer_tuple_swap = true:suggestion
 
 # Preserve your index/range preferences for the existing framework target.
 csharp_style_prefer_index_operator = false:suggestion
@@ -105,7 +94,7 @@ csharp_style_unused_value_assignment_preference = discard_variable:suggestion
 csharp_style_unused_value_expression_statement_preference = discard_variable:suggestion
 dotnet_code_quality_unused_parameters = all
 
-# Allman braces and line breaks.
+# Braces and line breaks.
 csharp_new_line_before_open_brace = all
 csharp_new_line_before_else = true
 csharp_new_line_before_catch = true
@@ -148,7 +137,10 @@ csharp_space_between_method_declaration_name_and_open_parenthesis = false
 csharp_space_between_method_declaration_parameter_list_parentheses = false
 csharp_space_between_method_declaration_empty_parameter_list_parentheses = false
 
-# Naming: interfaces use I + PascalCase; types and members use PascalCase.
+# Naming: no underscore or m_/s_ prefixes anywhere.
+# Interfaces use I + PascalCase; types, members, constants and non-private fields use PascalCase;
+# private fields, parameters and locals use camelCase.
+# Rules are listed from most to least specific.
 dotnet_naming_rule.interfaces.severity = suggestion
 dotnet_naming_rule.interfaces.symbols = interfaces
 dotnet_naming_rule.interfaces.style = interface_style
@@ -161,13 +153,45 @@ dotnet_naming_rule.members.severity = suggestion
 dotnet_naming_rule.members.symbols = members
 dotnet_naming_rule.members.style = pascal_case
 
+dotnet_naming_rule.constants.severity = warning
+dotnet_naming_rule.constants.symbols = constants
+dotnet_naming_rule.constants.style = pascal_case
+
+dotnet_naming_rule.non_private_fields.severity = warning
+dotnet_naming_rule.non_private_fields.symbols = non_private_fields
+dotnet_naming_rule.non_private_fields.style = pascal_case
+
+dotnet_naming_rule.private_fields.severity = warning
+dotnet_naming_rule.private_fields.symbols = private_fields
+dotnet_naming_rule.private_fields.style = camel_case
+
+dotnet_naming_rule.parameters_and_locals.severity = warning
+dotnet_naming_rule.parameters_and_locals.symbols = parameters_and_locals
+dotnet_naming_rule.parameters_and_locals.style = camel_case
+
 dotnet_naming_symbols.interfaces.applicable_kinds = interface
 dotnet_naming_symbols.types.applicable_kinds = class, struct, enum, delegate
-dotnet_naming_symbols.members.applicable_kinds = property, event, method
+dotnet_naming_symbols.members.applicable_kinds = property, event, method, local_function
+
+dotnet_naming_symbols.constants.applicable_kinds = field, local
+dotnet_naming_symbols.constants.applicable_accessibilities = *
+dotnet_naming_symbols.constants.required_modifiers = const
+
+dotnet_naming_symbols.non_private_fields.applicable_kinds = field
+dotnet_naming_symbols.non_private_fields.applicable_accessibilities = public, internal, protected, protected_internal, private_protected
+
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+
+dotnet_naming_symbols.parameters_and_locals.applicable_kinds = parameter, local
 
 dotnet_naming_style.interface_style.required_prefix = I
 dotnet_naming_style.interface_style.capitalization = pascal_case
 dotnet_naming_style.pascal_case.capitalization = pascal_case
+dotnet_naming_style.camel_case.capitalization = camel_case
 
-
+# CA1716: "Mod" is a Visual Basic keyword, but the class name is fixed by the options-screen locale keys.
 dotnet_diagnostic.CA1716.severity = silent
+
+
+dotnet_diagnostic.IDE0305.severity = silent

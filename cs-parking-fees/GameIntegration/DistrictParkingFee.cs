@@ -1,5 +1,5 @@
 // This file is part of Parking Fee Control mod.
-// Copyright (C) 2026 thiago-rcarvalho
+// Copyright (C) 2026 thiago-rcarvalho, kpgocek
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -16,34 +16,28 @@
 using Colossal.Serialization.Entities;
 using Unity.Entities;
 
-// Namespace and type name are part of the save-game serialization identity; do not change them.
-namespace ParkingFeeControl
+// Saves identify this component by "Namespace.TypeName, Assembly"; keep it in the root namespace.
+namespace ParkingFeeControl;
+
+/// <summary>
+/// ECS component that stores the parking fee for a district.
+/// Attached directly to district entities and serialized with the save file
+/// via the game's built-in ISerializable framework.
+/// Entity references are automatically remapped on save/load, so the fee
+/// persists correctly across sessions without relying on district names.
+/// Safe to remove the mod: the game silently ignores unknown components on load.
+/// </summary>
+public struct DistrictParkingFee(int fee) : IComponentData, IQueryTypeParameter, ISerializable
 {
-    /// <summary>
-    /// ECS component that stores the parking fee for a district.
-    /// Attached directly to district entities and serialized with the save file
-    /// via the game's built-in ISerializable framework.
-    /// Entity references are automatically remapped on save/load, so the fee
-    /// persists correctly across sessions without relying on district names.
-    /// Safe to remove the mod: the game silently ignores unknown components on load.
-    /// </summary>
-    public struct DistrictParkingFee : IComponentData, IQueryTypeParameter, ISerializable
+    internal int Fee = fee;
+
+    public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter
     {
-        internal int m_Fee;
+        writer.Write(Fee);
+    }
 
-        public DistrictParkingFee(int fee)
-        {
-            m_Fee = fee;
-        }
-
-        public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter
-        {
-            writer.Write(m_Fee);
-        }
-
-        public void Deserialize<TReader>(TReader reader) where TReader : IReader
-        {
-            reader.Read(out m_Fee);
-        }
+    public void Deserialize<TReader>(TReader reader) where TReader : IReader
+    {
+        reader.Read(out Fee);
     }
 }
