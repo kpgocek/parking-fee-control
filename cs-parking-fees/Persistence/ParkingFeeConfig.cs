@@ -1,5 +1,5 @@
 // This file is part of Parking Fee Control mod.
-// Copyright (C) 2026 thiago-rcarvalho
+// Copyright (C) 2026 thiago-rcarvalho, kpgocek
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -22,13 +22,20 @@ using ParkingFeeControl.Diagnostics;
 
 namespace ParkingFeeControl.Persistence
 {
+
     /// <summary>
     /// Configuration class for Parking Fee Control mod.
     /// Only contains fee settings that are persisted to JSON.
     /// </summary>
     public class ParkingFeeConfig
     {
+        public const string CarCategoryType = "car";
+        public const string BicycleCategoryType = "bicycle";
         public const string DistrictsCategoryType = "districts";
+
+        // Motorcycle lots are car parking with small slots; this category was merged into car.
+        private const string LegacyMotorcycleCategoryType = "motorcycle";
+
         public const int MinFee = 0;
         public const int MaxFee = 50;
 
@@ -95,6 +102,7 @@ namespace ParkingFeeControl.Persistence
 
         /// <summary>
         /// Create a new ParkingFeeConfig with default categories.
+        /// Prefabs are added once the game's parking prefabs are discovered (see SyncPrefabs).
         /// </summary>
         public static ParkingFeeConfig CreateDefault()
         {
@@ -102,52 +110,9 @@ namespace ParkingFeeControl.Persistence
             {
                 Categories = new List<Category>
                 {
-                    new("car", 10) {
-                        Prefabs = new()
-                        {
-                            new("AutomatedParkingBuilding01"),
-                            new("ParkingHall01"),
-                            new("ParkingHall02"),
-                            new("ParkingHall03"),
-                            new("ParkingHall04"),
-                            new("ParkingLot01"),
-                            new("ParkingLot02"),
-                            new("ParkingLot03"),
-                            new("ParkingLot04"),
-                            new("ParkingLot06"),
-                            new("ParkingLot07"),
-                            new("ParkingLot08"),
-                            new("ParkingLot09"),
-                            new("ParkingLot10"),
-                            new("ParkingLot11"),
-                            new("ParkingLot12"),
-                            new("ParkingLot13"),
-                            new("ParkingLot14"),
-                            new("ParkingLot15"),
-                            new("ParkingLot16"),
-                            new("ParkingLot17"),
-                        },
-                    },
-                    new("bicycle", 0) {
-                        Prefabs = new()
-                        {
-                            new("BicycleParkingArea01") { Name = "BicycleParkingArea01" },
-                            new("BicycleParkingArea02") { Name = "BicycleParkingArea02" },
-                            new("BicycleParkingArea03") { Name = "BicycleParkingArea03" },
-                            new("BicycleParkingHall01") { Name = "BicycleParkingHall01" },
-                            new("BicycleParkingHall02") { Name = "BicycleParkingHall02" },
-                            new("BicycleParkingHall03") { Name = "BicycleParkingHall03" },
-                            new("BicycleStorage01") { Name = "BicycleStorage01" },
-                            new("BicycleStorage02") { Name = "BicycleStorage02" },
-                            new("BicycleStorage03") { Name = "BicycleStorage03" },
-                        },
-                    },
-                    new("motorcycle", 10) {
-                        Prefabs = new()
-                        {
-                            new("ParkingLot05"),
-                        },
-                    }
+                    new(CarCategoryType, 10, "GenericVehicle"),
+                    new(BicycleCategoryType, 0, "Bicycle"),
+                    new(DistrictsCategoryType, 0, "Districts"),
                 }
             };
         }
@@ -155,8 +120,7 @@ namespace ParkingFeeControl.Persistence
         /// <summary>
         /// Load configuration from JSON file.
         /// </summary>
-        /// <param name="showLog">Force showing filter log even if DebugLogging is disabled</param>
-        public static ParkingFeeConfig Load(bool showLog = false)
+        public static ParkingFeeConfig Load()
         {
             try
             {
@@ -169,18 +133,12 @@ namespace ParkingFeeControl.Persistence
                     {
                         // Hand-edited files may contain fees the game's policies cannot represent.
                         var changed = ClampFees(config);
-
-                        // Merge with shipping/embedded parking-data so updates can add new prefabs/categories
-                        var parkingData = ParkingDataLoader.Load(Mod.ModPath, showLog);
-                        if (parkingData != null)
-                        {
-                            changed |= MergeWithParkingData(config, parkingData);
-                        }
+                        changed |= NormalizeCategories(config);
 
                         if (changed)
                         {
                             config.Save();
-                            ModLogger.Debug("parking-config.json normalized and updated from parking-data.json");
+                            ModLogger.Debug("parking-config.json normalized");
                         }
 
                         ModLogger.Debug("Configuration loaded from JSON file");
@@ -190,34 +148,9 @@ namespace ParkingFeeControl.Persistence
                 }
                 else
                 {
-                    ModLogger.Debug("Configuration file not found, creating default from parking-data.json if available");
-
-                    // Try to create a default config from parking-data.json (allows adding supported prefabs without code changes)
-                    var parkingData = ParkingDataLoader.Load(Mod.ModPath, showLog);
-                    ParkingFeeConfig defaultConfig;
-                    if (parkingData != null && parkingData.Categories.Count > 0)
-                    {
-                        defaultConfig = new ParkingFeeConfig();
-                        foreach (var cat in parkingData.Categories)
-                        {
-                            var newCat = new Category(cat.Type, cat.DefaultFee, cat.Icon);
-
-                            foreach (var prefab in cat.Prefabs)
-                            {
-                                newCat.Prefabs.Add(new PrefabEntry(prefab.Name));
-                            }
-
-                            defaultConfig.Categories.Add(newCat);
-                        }
-                        defaultConfig.Save();
-                        ModLogger.Debug("Created default configuration from parking-data.json");
-                    }
-                    else
-                    {
-                        defaultConfig = CreateDefault();
-                        defaultConfig.Save();
-                        ModLogger.Debug("Created default configuration from embedded defaults");
-                    }
+                    var defaultConfig = CreateDefault();
+                    defaultConfig.Save();
+                    ModLogger.Debug("Configuration file not found, created default configuration");
 
                     return defaultConfig;
                 }
@@ -322,7 +255,7 @@ namespace ParkingFeeControl.Persistence
                 }
             }
 
-            // Not a managed prefab (e.g. a custom asset not listed in parking-data.json)
+            // Not a managed prefab (e.g. prefabs have not been discovered yet)
             return null;
         }
 
@@ -369,78 +302,119 @@ namespace ParkingFeeControl.Persistence
         }
 
         /// <summary>
-        /// Sync the user configuration with the shipped parking-data: add new categories and prefabs, drop removed ones.
+        /// Sync category prefabs with the parking prefabs discovered in the game:
+        /// add new prefabs, move reclassified ones (keeping their fee) and drop prefabs that are no longer present.
+        /// Callers must not pass an empty discovery result, or every prefab would be removed.
         /// </summary>
-        private static bool MergeWithParkingData(ParkingFeeConfig config, ParkingDataLoader.ParkingData parkingData)
+        /// <returns>True if the configuration changed.</returns>
+        public bool SyncPrefabs(IEnumerable<(string Name, string CategoryType)> discovered)
         {
             var changed = false;
 
-            // Build lookup for incoming data (case-insensitive)
-            var dataCatsByType = parkingData.Categories
-                .ToDictionary(dc => dc.Type, StringComparer.OrdinalIgnoreCase);
-
-            // Remove categories that no longer exist in parking-data
-            var toRemoveCats = config.Categories
-                .Where(c => !dataCatsByType.ContainsKey(c.Type))
-                .ToList();
-            foreach (var rem in toRemoveCats)
+            var categoryByPrefab = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (name, categoryType) in discovered)
             {
-                config.Categories.Remove(rem);
-                changed = true;
+                categoryByPrefab[name] = categoryType;
             }
 
-            // Sync existing categories and add new ones
-            foreach (var dataCat in parkingData.Categories)
+            // Detach prefab entries that are missing or belong to another category
+            var moved = new Dictionary<string, PrefabEntry>(StringComparer.OrdinalIgnoreCase);
+            foreach (var category in Categories.Where(c => !IsDistricts(c.Type)))
             {
-                var existingCat = config.Categories.FirstOrDefault(c => string.Equals(c.Type, dataCat.Type, StringComparison.OrdinalIgnoreCase));
-                if (existingCat == null)
-                {
-                    // New category -> add with prefabs (no fees)
-                    var newCat = new Category(dataCat.Type, dataCat.DefaultFee, dataCat.Icon)
-                    {
-                        Prefabs = dataCat.Prefabs.Select(p => new PrefabEntry(p.Name)).ToList()
-                    };
+                var toRemove = category.Prefabs
+                    .Where(p => !categoryByPrefab.TryGetValue(p.Name, out var type) || !string.Equals(type, category.Type, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
 
-                    config.Categories.Add(newCat);
+                foreach (var prefab in toRemove)
+                {
+                    _ = category.Prefabs.Remove(prefab);
+                    if (categoryByPrefab.ContainsKey(prefab.Name))
+                    {
+                        moved[prefab.Name] = prefab;
+                    }
                     changed = true;
+                }
+            }
+
+            // Add new and reclassified prefabs to their category
+            foreach (var kv in categoryByPrefab)
+            {
+                var category = Categories.FirstOrDefault(c => string.Equals(c.Type, kv.Value, StringComparison.OrdinalIgnoreCase));
+                if (category == null || category.Prefabs.Any(p => string.Equals(p.Name, kv.Key, StringComparison.OrdinalIgnoreCase)))
+                {
                     continue;
                 }
 
-                // Do not override user-configured default fee for existing categories
+                category.Prefabs.Add(moved.TryGetValue(kv.Key, out var entry) ? entry : new PrefabEntry(kv.Key));
+                changed = true;
+            }
 
-                if (!string.Equals(existingCat.Icon, dataCat.Icon, StringComparison.OrdinalIgnoreCase))
+            return changed;
+        }
+
+        /// <summary>
+        /// Bring the stored categories in line with the default categories:
+        /// merge the legacy motorcycle category into car, add missing categories, drop unknown ones and sync icons.
+        /// User-configured default fees of existing categories are kept.
+        /// </summary>
+        /// <returns>True if the configuration changed.</returns>
+        private static bool NormalizeCategories(ParkingFeeConfig config)
+        {
+            var changed = false;
+            var defaults = CreateDefault().Categories;
+
+            var motorcycle = config.Categories.FirstOrDefault(c => string.Equals(c.Type, LegacyMotorcycleCategoryType, StringComparison.OrdinalIgnoreCase));
+            if (motorcycle != null)
+            {
+                var car = config.Categories.FirstOrDefault(c => string.Equals(c.Type, CarCategoryType, StringComparison.OrdinalIgnoreCase));
+                if (car == null)
                 {
-                    existingCat.Icon = dataCat.Icon ?? string.Empty;
-                    changed = true;
+                    car = defaults.First(c => c.Type == CarCategoryType);
+                    config.Categories.Add(car);
                 }
 
-                if (!string.Equals(existingCat.Type, DistrictsCategoryType, StringComparison.OrdinalIgnoreCase))
+                // Keep each motorcycle lot's effective fee as a prefab override
+                foreach (var prefab in motorcycle.Prefabs)
                 {
-                    // Build set of allowed prefabs for this category (already filtered by installed mods)
-                    HashSet<string> allowedPrefabs = new(dataCat.PrefabNames, StringComparer.OrdinalIgnoreCase);
-
-                    // Remove prefabs that authors removed from parking-data (even if user changed fee)
-                    var prefabsToRemove = existingCat.Prefabs.Where(p => !allowedPrefabs.Contains(p.Name)).ToList();
-                    foreach (var rem in prefabsToRemove)
+                    if (!car.Prefabs.Any(p => string.Equals(p.Name, prefab.Name, StringComparison.OrdinalIgnoreCase)))
                     {
-                        existingCat.Prefabs.Remove(rem);
-                        changed = true;
+                        car.Prefabs.Add(new PrefabEntry(prefab.Name, prefab.Fee ?? motorcycle.DefaultFee));
                     }
+                }
 
-                    // Add new prefabs present in parking-data but missing in config
-                    foreach (var prefab in dataCat.Prefabs)
-                    {
-                        if (!existingCat.Prefabs.Any(p => string.Equals(p.Name, prefab.Name, StringComparison.OrdinalIgnoreCase)))
-                        {
-                            existingCat.Prefabs.Add(new PrefabEntry(prefab.Name));
-                            changed = true;
-                        }
-                    }
+                _ = config.Categories.Remove(motorcycle);
+                ModLogger.Info("Merged motorcycle parking fees into the car category");
+                changed = true;
+            }
+
+            var unknown = config.Categories
+                .Where(c => !defaults.Any(d => string.Equals(d.Type, c.Type, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            foreach (var category in unknown)
+            {
+                _ = config.Categories.Remove(category);
+                changed = true;
+            }
+
+            foreach (var defaultCategory in defaults)
+            {
+                var existing = config.Categories.FirstOrDefault(c => string.Equals(c.Type, defaultCategory.Type, StringComparison.OrdinalIgnoreCase));
+                if (existing == null)
+                {
+                    config.Categories.Add(defaultCategory);
+                    changed = true;
+                }
+                else if (!string.Equals(existing.Icon, defaultCategory.Icon, StringComparison.OrdinalIgnoreCase))
+                {
+                    existing.Icon = defaultCategory.Icon;
+                    changed = true;
                 }
             }
 
             return changed;
         }
+
+        private static bool IsDistricts(string categoryType) => string.Equals(categoryType, DistrictsCategoryType, StringComparison.OrdinalIgnoreCase);
 
     }
 }

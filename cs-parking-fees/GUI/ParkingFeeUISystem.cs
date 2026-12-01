@@ -1,5 +1,5 @@
 // This file is part of Parking Fee Control mod.
-// Copyright (C) 2026 thiago-rcarvalho
+// Copyright (C) 2026 thiago-rcarvalho, kpgocek
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -356,6 +356,7 @@ namespace ParkingFeeControl.GUI
             try
             {
                 Mod.ReloadConfig();
+                PolicySystem.SyncConfigWithPrefabs();
                 _prefabByNameCache = null;
                 LoadConfigFromMod();
                 NotifyConfigChanged();

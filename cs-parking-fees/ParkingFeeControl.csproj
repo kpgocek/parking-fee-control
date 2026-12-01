@@ -185,9 +185,6 @@
 	<!-- RESOURCES AND CONTENT -->
 
 	<ItemGroup>
-		<!-- Embedded game data -->
-		<EmbeddedResource Include="parking-data.json" />
-
 		<!-- Localization files -->
 		<None Update="Locale\*.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

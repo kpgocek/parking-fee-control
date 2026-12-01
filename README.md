@@ -21,14 +21,9 @@ Translations are stored in JSON files inside the `cs-parking-fees/Locale/` folde
 - [x] ![ZH](img/flags/CN.svg) Simplified Chinese (zh-HANS) by [AriadusTT](https://github.com/AriadusTT)
 - [ ] ![PL](img/flags/PL.svg) Polish (pl-PL) in progress
 
-## Adding Compatibility for Other Mods
+## Parking Assets from Other Mods
 
-You can add compatibility with other mods by editing `cs-parking-fees/parking-data.json`:
-
-1. Find the desired mod ID on the Paradox mods page (website/in-game) or in Skyve.
-2. Note the prefab name for each parking asset in the mod (use the Scene Explorer mod or Asset Editor to get these names).
-3. Open `cs-parking-fees/parking-data.json` and add the prefab names along with the mod ID.
-4. Submit a pull request with your changes.
+Parking assets are detected automatically. Every building prefab with parking facility data, from the base game or from any installed asset mod, is listed in the fees panel. Lots for cars (including motorcycle lots) go into the Car category and bicycle-only lots go into the Bicycle category.
 
 ## Before Build this mod
 

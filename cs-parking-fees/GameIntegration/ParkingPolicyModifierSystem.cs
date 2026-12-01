@@ -1,5 +1,5 @@
 // This file is part of Parking Fee Control mod.
-// Copyright (C) 2026 thiago-rcarvalho
+// Copyright (C) 2026 thiago-rcarvalho, kpgocek
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -14,6 +14,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Game.Areas;
 using Game.Buildings;
 using Game.Common;
@@ -70,11 +72,42 @@ namespace ParkingFeeControl.GameIntegration
         private Entity m_ParkingFeePolicyEntity = Entity.Null;
         private Entity m_DistrictParkingFeePolicyEntity = Entity.Null;
 
+        /// <summary>
+        /// Parking prefabs found by the last successful <see cref="SyncConfigWithPrefabs"/>.
+        /// Empty until prefabs have been discovered.
+        /// </summary>
+        public IReadOnlyList<ParkingPrefabCatalog.Entry> DiscoveredPrefabs { get; private set; } = Array.Empty<ParkingPrefabCatalog.Entry>();
+
         public void ApplyNow()
         {
             m_ParkingRefreshRequested = true;
             m_DistrictRefreshRequested = true;
             m_SecondsSinceRefresh = 0f;
+        }
+
+        /// <summary>
+        /// Discover parking prefabs in the game and sync the fee configuration with them.
+        /// </summary>
+        public void SyncConfigWithPrefabs()
+        {
+            var discovered = ParkingPrefabCatalog.Discover(EntityManager, PrefabSystem);
+            if (discovered.Count == 0)
+            {
+                // Prefabs not loaded yet; syncing now would remove every configured prefab.
+                ModLogger.Warn("No parking prefabs found; keeping the current prefab configuration.");
+                return;
+            }
+
+            DiscoveredPrefabs = discovered;
+
+            ModLogger.Info($"Discovered {discovered.Count} parking prefabs ({string.Join(", ", discovered.GroupBy(e => e.CategoryType).Select(g => $"{g.Key}: {g.Count()}"))})");
+            ModLogger.Debug(() => string.Join("\n", discovered.Select(e => $"  - {e.CategoryType}: {e.Name}")));
+
+            if (Mod.Config.SyncPrefabs(discovered.Select(e => (e.Name, e.CategoryType))))
+            {
+                Mod.Config.Save();
+                ModLogger.Debug("parking-config.json updated from discovered parking prefabs");
+            }
         }
 
         protected override void OnCreate()
@@ -133,6 +166,8 @@ namespace ParkingFeeControl.GameIntegration
                 return;
             }
 
+            // Prefabs are loaded by now; make sure every parking prefab is managed before fees are applied.
+            SyncConfigWithPrefabs();
             ApplyNow();
 
             m_InitialSetupCompleted = true;

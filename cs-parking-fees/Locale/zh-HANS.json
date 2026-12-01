@@ -41,7 +41,6 @@
   "ParkingFeeControl[PanelTitle]": "停车费",
   "ParkingFeeControl[Car]": "汽车停车",
   "ParkingFeeControl[Bicycle]": "自行车停车",
-  "ParkingFeeControl[Motorcycle]": "摩托车停车",
   "ParkingFeeControl[Districts]": "区域",
   "ParkingFeeControl[Type]": "类型",
   "ParkingFeeControl[FeeRate]": "费率",

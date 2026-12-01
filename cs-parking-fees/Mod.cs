@@ -1,5 +1,5 @@
 // This file is part of Parking Fee Control mod.
-// Copyright (C) 2026 thiago-rcarvalho
+// Copyright (C) 2026 thiago-rcarvalho, kpgocek
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -162,11 +162,11 @@ public class Mod : IMod
     }
 
     /// <summary>
-    /// Reload configuration from disk (rescans mods).
+    /// Reload configuration from disk.
     /// </summary>
     public static void ReloadConfig()
     {
-        Config = ParkingFeeConfig.Load(showLog: true);
+        Config = ParkingFeeConfig.Load();
         ModLogger.Info("Configuration reloaded successfully");
     }
 }

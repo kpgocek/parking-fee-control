@@ -10,9 +10,9 @@ second build project, so the frontend is built once by MSBuild.
 | --- | --- |
 | `cs-parking-fees/Mod.cs` | Composition and lifecycle: load settings, fee configuration and translations, then register game and UI systems. |
 | `cs-parking-fees/Application/` | User options exposed through the game's settings UI. |
-| `cs-parking-fees/GameIntegration/` | Apply fee policies to game entities and serialize district fees in saves. |
+| `cs-parking-fees/GameIntegration/` | Discover parking prefabs, apply fee policies to game entities and serialize district fees in saves. |
 | `cs-parking-fees/GUI/` | Adapt backend configuration and game entities into UI bindings; handle UI commands. |
-| `cs-parking-fees/Persistence/` | Load asset compatibility data and read/write the user's fee configuration. |
+| `cs-parking-fees/Persistence/` | Read/write the user's fee configuration. |
 | `cs-parking-fees/Localization/` | Load translation dictionaries and adapt them to the game localization API. |
 | `cs-parking-fees/Diagnostics/` | Logging, including the debug setting. |
 | `cs-parking-fees/Locale/` | Translation JSON copied into the assembled mod. |
@@ -35,9 +35,10 @@ and `updatePrefabFee` command payloads. The panel also sends `applyNow` and
 `refreshConfig` commands. Keep binding names, property names and payload types
 aligned when changing either side.
 
-`parking-data.json` is embedded as `ParkingFeeControl.parking-data.json`.
-`ParkingDataLoader` can use an external file beside the assembly as an override,
-then falls back to the embedded data. User fees live in `parking-config.json`;
+Parking prefabs are discovered at runtime: `ParkingPrefabCatalog` finds building
+prefabs with `ParkingFacilityData` and classifies them as car or bicycle by their
+road types. `ParkingPolicyModifierSystem` syncs `parking-config.json` with that list
+once prefabs are loaded and whenever the panel refreshes. User fees live in `parking-config.json`;
 game options use the game's settings store; district component fees live in the
 save file. These have separate lifetimes and must not be treated as build assets.
 
