@@ -79,7 +79,7 @@ German: **AndyStgt89**, Simplified Chinese: **AriadusTT**</LongDescription>
   <!--Version of the mod-->
   <ModVersion Value="0.5.2" />
   <!--Recommended version of the base game to use the mod-->
-  <GameVersion Value="1.6.2" />
+  <GameVersion Value="1.6.4" />
   <!--Dependency for the mod, can be set multiple times-->
   <Dependency Id="" />
   <!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
