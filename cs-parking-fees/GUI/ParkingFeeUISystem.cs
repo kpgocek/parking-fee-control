@@ -19,8 +19,11 @@ using System.Linq;
 using System.Text;
 using Colossal.UI.Binding;
 using Game.Areas;
+using Game.Buildings;
+using Game.Common;
 using Game.Prefabs;
 using Game.SceneFlow;
+using Game.Tools;
 using Game.UI;
 using Game.UI.InGame;
 using ParkingFeeControl.Diagnostics;
@@ -213,6 +216,7 @@ public partial class ParkingFeeUISystem : UISystemBase
         ModLogger.Info("UI System initialized");
     }
 
+<gk-ai-resolved>
     protected override void OnUpdate()
     {
         // UI System doesn't need constant updates
@@ -245,6 +249,7 @@ public partial class ParkingFeeUISystem : UISystemBase
         }).ToList();
     }
 
+<gk-ai-resolved>
     /// <summary>
     /// Builds UI data for all districts. Fee is read from the DistrictParkingFee
     /// ECS component on each entity (persisted in the save file). Districts without
@@ -254,19 +259,46 @@ public partial class ParkingFeeUISystem : UISystemBase
     {
         var result = new List<ParkingFeeUIData.PrefabData>();
         districtEntityMap.Clear();
+            // Get required systems
+            _prefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
+            _prefabUISystem = World.GetOrCreateSystemManaged<PrefabUISystem>();
+            _imageSystem = World.GetOrCreateSystemManaged<ImageSystem>();
+            _policySystem = World.GetOrCreateSystemManaged<ParkingPolicyModifierSystem>();
+            _nameSystem = World.GetOrCreateSystemManaged<NameSystem>();
+            _districtQuery = GetEntityQuery(
+                ComponentType.ReadOnly<District>()
+            );
+            _placedParkingQuery = GetEntityQuery(
+                ComponentType.ReadOnly<Building>(),
+                ComponentType.ReadOnly<Game.Buildings.ParkingFacility>(),
+                ComponentType.ReadOnly<PrefabRef>(),
+                ComponentType.Exclude<Deleted>(),
+                ComponentType.Exclude<Temp>()
+            );
 
         var districts = districtQuery.ToEntityArray(Allocator.Temp);
         try
         {
-            foreach (var district in districts)
+<gk-ai-resolved>
+            // Initialize _currentConfig with data from Mod.Config
+            // This ensures the binding has a valid object to work with
+            var config = Mod.Config;
+            var placedPrefabs = GetPlacedParkingPrefabNames();
+            _currentConfig = new ParkingFeeUIData
             {
                 districtEntityMap[district.Index] = district;
 
-                var displayName = GetDistrictDisplayName(district);
-                var hasComponent = EntityManager.HasComponent<DistrictParkingFee>(district);
-                var fee = hasComponent
-                    ? EntityManager.GetComponentData<DistrictParkingFee>(district).Fee
-                    : category.DefaultFee;
+<gk-ai-resolved>
+                    prefabList =
+                        string.Equals(c.Type, ParkingFeeConfig.DistrictsCategoryType, StringComparison.OrdinalIgnoreCase)
+                        ? BuildDistrictPrefabData(c)
+                        : c.Prefabs.Where(p => placedPrefabs.Contains(p.Name)).Select(p => new ParkingFeeUIData.PrefabData
+                        {
+                            Name = p.Name,
+                            DisplayName = GetDisplayName(p.Name),
+                            Thumbnail = GetThumbnail(p.Name),
+                            Fee = p.Fee ?? c.DefaultFee
+                        }).ToList();
 
                 ModLogger.Debug($"  [UI] District '{displayName}' (#{district.Index}): hasComponent={hasComponent}, fee=${fee}{(hasComponent ? "" : " (default)")}");
 
@@ -279,7 +311,34 @@ public partial class ParkingFeeUISystem : UISystemBase
                 });
             }
         }
+<gk-ai-resolved>
         finally
+
+        /// <summary>
+        /// Names of parking prefabs that have at least one building placed in the loaded city.
+        /// Empty outside a game, so the panel only lists what the player can actually charge.
+        /// </summary>
+        private HashSet<string> GetPlacedParkingPrefabNames()
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using var prefabRefs = _placedParkingQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp);
+            foreach (var prefabRef in prefabRefs)
+            {
+                if (PrefabSystem.TryGetPrefab<PrefabBase>(prefabRef.m_Prefab, out var prefab) && prefab != null)
+                {
+                    _ = names.Add(prefab.name);
+                }
+            }
+
+            return names;
+        }
+
+        /// <summary>
+        /// Builds UI data for all districts. Fee is read from the DistrictParkingFee
+        /// ECS component on each entity (persisted in the save file). Districts without
+        /// the component use the category default fee.
+        /// </summary>
+        private List<ParkingFeeUIData.PrefabData> BuildDistrictPrefabData(ParkingFeeConfig.Category category)
         {
             districts.Dispose();
         }
