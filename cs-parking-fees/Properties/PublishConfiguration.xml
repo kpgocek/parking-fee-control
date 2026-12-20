@@ -48,6 +48,7 @@ Parking Fee Control is currently in BETA. Bugs may occur; fee application perfor
 * **[G87] Filler Parkings** by elGendo87
 * **Small parking lot pack** by confusedlildevil
 * **Big BicycleParking** by 2nPlace
+* **More Parkings (NEW)** by Washi776
 
 ## Bugs and suggestions
 
@@ -77,14 +78,18 @@ German: **AndyStgt89**, Simplified Chinese: **AriadusTT**</LongDescription>
   <!--Link to the forum post where the mod can be discussed-->
   <ForumLink Value="" />
   <!--Version of the mod-->
-  <ModVersion Value="0.5.2" />
+  <ModVersion Value="0.5.3" />
   <!--Recommended version of the base game to use the mod-->
   <GameVersion Value="1.6.4" />
   <!--Dependency for the mod, can be set multiple times-->
   <Dependency Id="" />
   <!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
   <!--<ChangeLog Value="" />-->
-  <ChangeLog># 0.5.2
+  <ChangeLog># 0.5.3
+
+* Added support for More Parkings (NEW) by Washi776.
+
+# 0.5.2
 
 * Reapplied parking fees at the configured update frequency.
 * Left policies on unlisted parking buildings unchanged.
